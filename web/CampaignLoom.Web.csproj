@@ -4,7 +4,10 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>CampaignLoom.Web</RootNamespace>
+    <RootNamespace>CampaignLoom</RootNamespace>
+    <AssemblyName>CampaignLoom.Web</AssemblyName>
+    <!-- The version of the PC app, which says which example fits. -->
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../app/CampaignLoom.csproj')), '(?&lt;=&lt;Version&gt;)[^&lt;]+').Value)</Version>
     <!-- The campaign files are read by looking at the classes in Models.cs, so none of their parts may be left out as unused. -->
     <TrimmerRootAssembly>CampaignLoom.Web</TrimmerRootAssembly>
     <!-- GitHub's answers are read as they are, without a class for each. -->
@@ -20,10 +23,23 @@
     <PackageReference Include="Markdig" Version="0.41.3" />
   </ItemGroup>
   <ItemGroup>
-    <!-- What the PC app and this one share is the same file, so they can't come to read a campaign differently. What is left out needs Git, a server or an AI on the PC. -->
-    <Compile Include="../app/Campaigns/*.cs" LinkBase="Campaigns" Exclude="../app/Campaigns/Brief.cs;../app/Campaigns/ChatContext.cs;../app/Campaigns/Copies.cs;../app/Campaigns/Images.cs;../app/Campaigns/MoveLibrary.cs;../app/Campaigns/NewCampaigns.cs;../app/Campaigns/Places.cs;../app/Campaigns/Saves.cs;../app/Campaigns/Saves.History.cs;../app/Campaigns/Throwaway.cs" />
-    <Compile Include="../app/Components/Shade.cs;../app/Components/Theme.cs;../app/Components/ThemeStore.cs;../app/Components/Urls.cs;../app/Components/Controls.cs;../app/Modules/GitHub/GitHubAccount.cs;../app/Modules/GitHub/ISignInPlace.cs" LinkBase="Shared" />
-    <Content Include="../app/Components/Named.razor;../app/Components/Rich.razor;../app/Components/StateChip.razor;../app/Components/Problem.razor;../app/Modules/GitHub/ConnectGitHub.razor" LinkBase="Shared" />
+    <!-- What the PC app and this one share is the same file, so they can't come to work differently. What is left out needs Git, a server, or a program on the PC. Everything
+         keeps its folder, because that decides the namespace of a component. -->
+    <Compile Include="../app/Campaigns/*.cs" LinkBase="Campaigns" Exclude="../app/Campaigns/Copies.cs;../app/Campaigns/Images.Serve.cs;../app/Campaigns/MoveLibrary.cs;../app/Campaigns/NewCampaigns.cs;../app/Campaigns/Places.cs;../app/Campaigns/Saves.cs;../app/Campaigns/Saves.History.cs;../app/Campaigns/Throwaway.cs" />
+    <Compile Include="../app/Syncing/*.cs" LinkBase="Syncing" />
+    <Compile Include="../app/Chat/*.cs" LinkBase="Chat" Exclude="../app/Chat/StepFiles.cs" />
+    <Compile Include="../app/Components/*.cs" LinkBase="Components" Exclude="../app/Components/ChangeList.cs" />
+    <Compile Include="../app/Modules/Module.cs;../app/Modules/Features.cs;../app/Feedback.cs" LinkBase="Modules" />
+    <Compile Include="../app/Modules/Brainstorming/**/*.cs" LinkBase="Modules/Brainstorming" />
+    <Compile Include="../app/Modules/Sessions/**/*.cs" LinkBase="Modules/Sessions" />
+    <Compile Include="../app/Modules/GitHub/GitHubAccount.cs;../app/Modules/GitHub/ISignInPlace.cs" LinkBase="Modules/GitHub" />
+    <Content Include="../app/Components/*.razor" Link="Components/%(RecursiveDir)%(Filename)%(Extension)" Exclude="../app/Components/App.razor;../app/Components/Routes.razor;../app/Components/ChangeLists.razor;../app/Components/ChangeView.razor;../app/Components/SaveCopy.razor;../app/Components/SaveHere.razor;../app/Components/SavedHere.razor" />
+    <Content Include="../app/Components/Pages/CampaignHome.razor;../app/Components/Pages/ColorsPage.razor;../app/Components/Pages/FeaturesPage.razor;../app/Components/Pages/FeedbackPage.razor;../app/Components/Pages/GuidePage.razor;../app/Components/Pages/KindPage.razor;../app/Components/Pages/LinkPage.razor;../app/Components/Pages/NewCampaignPage.razor;../app/Components/Pages/ThreadPage.razor" Link="Components/Pages/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Content Include="../app/Modules/_Imports.razor" Link="Modules/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Content Include="../app/Modules/Brainstorming/**/*.razor" Link="Modules/Brainstorming/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Content Include="../app/Modules/Sessions/**/*.razor" Link="Modules/Sessions/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Content Include="../app/Modules/GitHub/ConnectGitHub.razor" Link="Modules/GitHub/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Content Include="../app/wwwroot/notes.js" Link="wwwroot/notes.js" />
     <Content Include="../app/wwwroot/app.css" Link="wwwroot/app.css" />
     <Content Include="../app/wwwroot/icon.svg" Link="wwwroot/icon.svg" />
   </ItemGroup>

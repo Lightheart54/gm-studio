@@ -201,15 +201,19 @@
     };
 
     // Pictures go to the campaign's images folder, and the entry gets a link to the file.
+    async function send(slug, blob) {
+        const r = await fetch(`/image/${encodeURIComponent(slug)}`, { method: "POST", body: blob, headers: { "X-Gm-Studio": "1" } });
+        const text = await r.text();
+        if (!r.ok) throw new Error(text || "The picture wasn't saved.");
+        return text;
+    }
     async function picture(box, blob) {
         const s = open.get(box);
         if (!s) return;
         const slug = s.key.split("/")[0], editor = box.closest(".editor");
         editor.classList.add("busy");
         try {
-            const r = await fetch(`/image/${encodeURIComponent(slug)}`, { method: "POST", body: blob, headers: { "X-Gm-Studio": "1" } });
-            const text = await r.text();
-            if (!r.ok) throw new Error(text || "The picture wasn't saved.");
+            const text = await (window.studio.picture ?? send)(slug, blob);
             const at = box.selectionStart, before = at && box.value[at - 1] !== "\n" ? "\n\n" : "";
             box.setRangeText(`${before}${text}\n\n`, at, box.selectionEnd, "end");
             box.dispatchEvent(new Event("input"));

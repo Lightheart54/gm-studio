@@ -67,6 +67,7 @@ async Task<NextFolder?> Start(NextFolder? change)
     builder.Services.AddSingleton(new Features(settings, builder.Configuration));
     builder.Services.AddSingleton(s => ActivatorUtilities.CreateInstance<ChosenAi>(s, settings));
     builder.Services.AddSingleton<IChatProvider>(s => s.GetRequiredService<ChosenAi>());
+    builder.Services.AddSingleton<ISteps, StepFiles>();
     builder.Services.AddSingleton<Assistant>();
     var updates = new AppUpdates(settings, builder.Configuration["Updates"]);
     builder.Services.AddSingleton(updates);
@@ -74,9 +75,11 @@ async Task<NextFolder?> Start(NextFolder? change)
     builder.Services.AddDataProtection().SetApplicationName("CampaignLoom");
     foreach (var m in Module.All) m.Register(builder.Services, new(settings, Throwaway: copy is not null, builder.Configuration));
     builder.Services.AddSingleton(s => new Saves(store, () => s.GetRequiredService<Features>().Using(s.GetServices<IElsewhere>())));
+    builder.Services.AddSingleton<ISaving>(s => s.GetRequiredService<Saves>());
     builder.Services.AddSingleton<Copies>();
     builder.Services.AddSingleton(s => new NewCampaigns(s.GetRequiredService<CampaignStore>(), s.GetRequiredService<Saves>(), library,
         builder.Configuration["ExampleCampaign"]!, available: copy is null && !places.Missing));
+    builder.Services.AddSingleton<IMakesCampaigns>(s => s.GetRequiredService<NewCampaigns>());
 
     var app = builder.Build();
     if (copy is not null) app.Lifetime.ApplicationStopped.Register(copy.Dispose);

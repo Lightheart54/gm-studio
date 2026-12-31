@@ -4,11 +4,11 @@
 
 <PageTitle>Features</PageTitle>
 <main class="page plain">
-    <a href="/">← Back</a>
+    <a href="@Urls.Home">← Back</a>
     <h1>Features</h1>
-    <p class="quiet">Turn off what you don't use. It is only hidden: nothing is deleted from your campaigns, and you can turn it on again at any time. This is for every campaign on this PC.</p>
+    <p class="quiet">Turn off what you don't use. It is only hidden: nothing is deleted from your campaigns, and you can turn it on again at any time. This is for every campaign on @Address.Device.</p>
     @if (problem is not null) { <Problem>@problem</Problem> }
-    <AiBar />
+    @if (!Address.InBrowser) { <AiBar /> }
     @foreach (var m in Features.Modules.Where(m => Ai.Of(m) is null))
     {
         <MudPaper Elevation="0" Class="card place" @key="m.Id">

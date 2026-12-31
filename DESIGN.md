@@ -583,7 +583,7 @@ Asked for by the GM on 2026-12-27: campaignloom.net is where a GM who isn't a de
 - **There are three pages**, so the front page isn't one long scroll. `index.html` says what the app is for. `features.html`, asked for by the GM on 2026-12-28, shows each feature with a picture. Say something
   new there first, and on the front page only if it changes what the app is for. `download.html`, asked for on 2026-12-31, has the installers and how to install them. All use `style.css`.
 - **Installers and version numbers are only in `download.html`**, because that is the only file the workflow fills in. The other pages link to it.
-- **Windows and Mac get equal buttons**, with GitHub beside them. The front page offers the download, the web app and GitHub. Wherever it offers the web app, it says that you can only read in it. Change that when it can write.
+- **Windows and Mac get equal buttons**, with GitHub beside them. The front page offers the download, the web app and GitHub. Wherever it offers the web app, it says that it has no AI.
 - **It never tells anyone to turn off Smart App Control.** Microsoft has no exception for one app, so an unsigned installer can't get past it. The page says so, suggests the web app, and says what turning it off costs.
 - **`features.html` says what uses AI and what doesn't**, side by side, and the front page says that the app works without it. Keep both lists true when a feature is added.
 - It warns about the unsigned installer beside the download, and says this is an early test. Search engines are asked to leave it out until the public release.
@@ -1178,14 +1178,34 @@ To keep that possible, file access stays inside the campaign store, and starting
 ## The web app
 
 Asked for by the GM on 2026-12-29: Campaign Loom in a browser, on any device and without internet, because a table can be in the middle of nowhere. The code is in `web/`, and it is at campaignloom.net/app/.
-It is built in small steps. **So far it only reads.**
+It only read at first. On 2026-12-31 the GM asked for the normal app without the AI part, so since then **it has the PC app's own screens** and can do nearly everything they do.
 
 - **It is Blazor WebAssembly**, so the same C# runs on the device. There is no server of ours. The service worker keeps the app itself on the device, so it opens with no connection.
-- **What both apps need is the same file**, linked in `web/CampaignLoom.Web.csproj`: nearly all of `app/Campaigns/`, the theme, `app.css` and the parts that draw names and text. Don't copy one of them.
-  Saving with Git, the AI and anything else that starts a program can't be shared.
-- **It reads GitHub directly, without Git** (`Download.cs`): the newest commit, its list of files, and then each file. Every file is checked against the name Git gives it. Later it only gets the files that changed.
+- **What both apps need is the same file**, linked in `web/CampaignLoom.Web.csproj`: nearly all of `app/Campaigns/`, `app/Components/`, Sessions and Brainstorming, with their styles and scripts. Don't copy one of them.
+  Saving with Git, the AI programs and the players' connection at the table need a PC, so they are left out. `web/Modules.cs` lists the modules it has.
+- **What a shared screen needs from a PC goes through a small interface**, with one version in each app: `ISaving` (when the debrief is confirmed), `IMakesCampaigns` (a new campaign), `ISteps` (the AI's instructions).
+  Every file the app writes goes through `CampaignStore.Write` or `Delete`, which is how the web app learns what to keep. `Address.Device` is "this PC" or "this device".
+- **It reads GitHub directly, without Git** (`Download.cs`): the newest commit, its list of files, and then each file. Every file is checked against the name Git gives it, and only the ones that changed are fetched.
 - **The browser's database keeps the campaigns** (`device.js`). An update replaces the old copy in one step, so an interrupted one changes nothing. To read a campaign, its files are put in a folder in memory, and
   `CampaignStore` reads that as on a PC (`Shelf.cs`).
+- **Every change goes to that database at once.** Two tabs can have the same campaign open. A text that another tab changed first is never written over: that tab's version is shown, and the GM is told.
+- **The GM can add a second place, and chooses which:** a private repository on GitHub, a folder on the PC, or both. The button in the top bar says where the campaign is and how much isn't on GitHub yet,
+  and leads to a page about it. The first page says it for every campaign. Without a second place, clearing the browser's data loses the campaign, and that page says so.
+  - A folder works only in Chrome and Edge on a computer, because other browsers don't let a page use one. It is written at once and read again when the GM comes back to the page. The browser may ask for permission again.
+  - GitHub is only written when the GM chooses Sync, as on the PC.
+- **Saving and syncing are two interfaces**, asked for by the GM on 2026-12-31. More places are planned: a cloud folder in the PC app, then OneDrive in the web app, and later a service of ours.
+  - **Saving is `ICampaignStorage`** (`web/Saving/`): where the device keeps its campaigns for good. `BrowserStorage` is the only one. `Shelf` keeps the campaigns that are open, and hands it every change.
+    The PC app writes to the campaigns folder directly, so it needs none.
+  - **Syncing is `ISyncService`** (`web/Syncing/`), a kind of place, **and `ISyncPlace`** (`app/Syncing/`), one campaign in it. A new kind is those two and a card for the page "Where it is saved",
+    registered in `Program.cs`. `Syncs` runs them all, and knows none by name. Each place has its own `SyncLink` with what both sides had the last time, so a campaign can have several.
+  - A place never decides what happens when both sides changed something. If it needs the GM first, such as to sign in again, `Open` returns null. That isn't a failure, and it never opens a window unasked.
+  - `app/Syncing/` is in both apps. The PC app doesn't use it yet: it syncs with Git, through `Modules/GitHub/`.
+- **One set of rules brings two places together** (`app/Syncing/Exchange.cs`), for GitHub and for a folder. It compares both with what they had in common the last time, file by file. What only one side changed goes to the other.
+  If both changed a file, nothing goes anywhere until the GM has chosen one, or both if the changes are apart. A choice only counts for the two versions that were shown.
+  An emptied repository or folder never empties the device, and a campaign from a newer version is left alone.
+- **A sync is one commit on top of the newest one** (`GitHubPlace.cs`), made through GitHub's own interface. It is never forced. If somebody else was first, it looks again.
+- **The example becomes a copy of the GM's own**, so nothing is ever sent to the example's repository.
+- **A copy is the same zip as on the PC**, without the history.
 - **Its addresses start with `/app`**, which is `Address.Root`. Use `Urls` for links, so they work in both apps. An address inside a campaign only opens on a device that has the app already.
 - A new version downloads by itself, but a page that is open goes on with the old one until the GM chooses the new one or closes the app.
 - The browser may refuse to keep things, as in a private window. On an iPhone the icon on the home screen has its own storage, apart from Safari.
@@ -1196,7 +1216,7 @@ It is built in small steps. **So far it only reads.**
   Delete `web/obj` when changing between the two kinds of build, or the app stops as it starts.
 - **A GM's own campaigns** come from the same GitHub App as on the PC, with the same code (`GitHubAccount.cs`). The sign-in is kept in the browser's storage, so `index.html` allows no script from anywhere else.
   Without `GitHub:SignIn` in `web/wwwroot/appsettings.json`, nothing about connecting GitHub is shown. That address also has to be in the `connect-src` of `index.html`.
-- `Saved` isn't worked out while the app only reads. Writing needs it, and can work it out from `Seen` for the pages that change.
+- `Saved` isn't worked out while a campaign is read in a browser, because that takes as long as reading it. `Save` works it out from `Seen` for the pages that change.
 
 ### The sign-in service
 
@@ -1208,7 +1228,7 @@ GitHub's sign-in doesn't answer a web page of another site. The GM decided on 20
 - While it is down, signing in and renewing don't work. Campaigns on the device still open.
 - Cloudflare takes it from this repository, folder `signin`, and updates it with each change on `main`. Test it with `node --test signin/worker.test.mjs`.
 
-Still to come: writing, sending changes to GitHub, and syncing at the table with a GM who has no PC.
+Still to come: an AI through OpenRouter, handouts, the history of a campaign, what a player sees, and syncing at the table with a GM who has no PC.
 
 ## Players
 

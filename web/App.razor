@@ -1,4 +1,38 @@
-<Router AppAssembly="typeof(App).Assembly">
-    <Found Context="route"><RouteView RouteData="route" DefaultLayout="typeof(Shell)" /></Found>
+@namespace CampaignLoom.Web
+@* Like Routes.razor in the PC app, but a campaign is first taken from the device's storage. *@
+@using CampaignLoom.Components.Pages
+@inject Features Features
+@inject Shelf Shelf
+@inject IJSRuntime Js
+@implements IDisposable
+<Router AppAssembly="typeof(App).Assembly" OnNavigateAsync="Ready">
+    <Navigating><main class="page"><p>Opening…</p></main></Navigating>
+    <Found Context="route">
+        @if (Features.Owner(route.PageType) is { } m && !Features.On(m))
+        {
+            <LayoutView Layout="typeof(Shell)"><main class="page"><h1>@m.Name is turned off</h1><p>What you made with it is still in your campaign. <a href="features">Turn it on again</a> to see this page, or <a href="">go to your campaigns</a>.</p></main></LayoutView>
+        }
+        else { <RouteView RouteData="route" DefaultLayout="typeof(Shell)" /> }
+    </Found>
     <NotFound><LayoutView Layout="typeof(Shell)"><main class="page"><p>There is no page here. <a href="">Go to your campaigns</a></p></main></LayoutView></NotFound>
 </Router>
+@code {
+    private DotNetObjectReference<Shelf>? self;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Features.Changed += Refresh;
+        self = DotNetObjectReference.Create(Shelf);
+        await Js.InvokeVoidAsync("studio.start", self);
+    }
+
+    /// <summary>Every address inside a campaign has its name second, as in t/name/page.</summary>
+    private async Task Ready(Microsoft.AspNetCore.Components.Routing.NavigationContext to)
+    {
+        var parts = to.Path.Split('?', '#')[0].Trim('/').Split('/');
+        if (parts.Length > 1) await Shelf.Open(Uri.UnescapeDataString(parts[1]));
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() { Features.Changed -= Refresh; self?.Dispose(); }
+}

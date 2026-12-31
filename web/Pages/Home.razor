@@ -1,71 +1,98 @@
+@namespace CampaignLoom.Web
 @page "/"
 @inject Shelf Shelf
+@inject Syncs Syncs
+@inject GitHubSync GitHub
+@inject FolderSync Folders
 @inject IJSRuntime Js
 @inject GitHubAccount Account
+@inject NavigationManager Nav
 @implements IDisposable
 <PageTitle>Campaign Loom</PageTitle>
 <main class="page">
     <header class="masthead"><img src="icon.svg" alt="" width="72" height="72" /><div><h1>Campaign Loom</h1><p>In your browser, on any device</p></div></header>
-    <h2 class="list-title">On this device</h2>
+    <h2 class="list-title">Campaigns</h2>
     @if (problem is not null) { <Problem>@problem</Problem> }
     @if (said is not null) { <p role="status">@said</p> }
     @if (kept is null) { <p>Looking…</p> }
     else
     {
+        @if (kept.Count == 0) { <p>There are no campaigns on this device yet. Make one, or try the example first. The <a href="guide">guide</a> explains the words the app uses.</p> }
         @foreach (var k in kept)
         {
-            <a class="campaign" href="@($"c/{Uri.EscapeDataString(k.Slug)}")" @key="k.Slug"><strong>@k.Name</strong><span class="quiet">Downloaded @(Journal.Day(k.Got.ToLocalTime().ToString("s"), DateTime.Now) switch { "Today" => "today", "Yesterday" => "yesterday", var day => day })</span></a>
-            <div class="campaign-tools">
-                <button type="button" class="link" disabled="@busy" @onclick="() => Get(k.Repo)">Get the latest</button>
-                <button type="button" class="link" disabled="@busy" @onclick="() => Remove(k)">Remove from this device</button>
-            </div>
+            <div class="campaign-row" @key="k.Slug"><a class="campaign" href="@($"c/{Uri.EscapeDataString(k.Slug)}")"><strong>@k.Name</strong><span class="quiet">@Where(k)@if (unsent.GetValueOrDefault(k.Slug) is > 0 and var n) { <span class="unsent">@($"{n} not synced yet")</span> }</span></a>
+                <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" title="Remove from this device" aria-label="@($"Remove {k.Name} from this device")" OnClick="() => Ask(k)" /></div>
+            @if (removing == k.Slug)
+            {
+                <MudPaper Elevation="0" Class="card place" role="region" aria-label="@($"Remove {k.Name}")">
+                    <p>@(waiting is > 0 ? $"{(waiting == 1 ? "1 change isn't" : $"{waiting} changes aren't")} synced yet and would be lost. Open the campaign and sync it first if you want to keep {(waiting == 1 ? "it" : "them")}." : k.Places.Count > 0 ? $"It stays {Elsewhere(k)}, and you can get it again." : "It isn't anywhere else, so it would be gone for good.")</p>
+                    @if (k.Places.Count == 0 || waiting > 0) { <TextBox Class="field" Label="@($"Type {k.Name} to remove it")" Immediate="true" @bind-Value="typed" /> }
+                    <div class="choices"><Btn Disabled="@(busy || (k.Places.Count == 0 || waiting > 0) && typed?.Trim() != k.Name)" OnClick="() => Remove(k)">Remove it from this device</Btn><Btn Variant="Variant.Text" OnClick="() => removing = null">Cancel</Btn></div>
+                </MudPaper>
+            }
         }
-        @if (kept.All(k => k.Repo != Shelf.Example))
-        {
-            <p>The example campaign is <em>The Empty Ferry</em>. Once it is on this device, it opens without internet.</p>
-            <div class="choices"><MudButton Variant="Variant.Filled" Color="Color.Primary" DropShadow="false" Disabled="@busy" OnClick="() => Get(Shelf.Example)">Get the example</MudButton></div>
-        }
+        <div class="choices"><MainBtn Href="new">New campaign</MainBtn>
+            @if (folders) { <Btn Disabled="busy" OnClick="FromFolder">Open a folder</Btn> }
+            <label class="mud-button-root mud-button mud-button-outlined mud-button-outlined-default mud-button-outlined-size-small mud-ripple open-copy">Open a copy<InputFile accept=".zip" OnChange="OpenCopy" disabled="@busy" /></label>
+            <Btn Href="new?from=example">Try the example</Btn></div>
     }
-    @if (Account.Available)
-    {
-        <div class="plain">
-            <h2>Your campaigns on GitHub</h2>
-            @if (Account.Login is null) { <p>Connect GitHub to get the campaigns that your PC keeps there.</p> }
+    <section class="settings" aria-label="Settings">
+        @if (Account.Available)
+        {
             <ConnectGitHub />
             @if (Account.Login is not null)
             {
-                @if (online is null) { <MainBtn Disabled="looking" OnClick="Look">@(looking ? "Looking…" : "Show my campaigns")</MainBtn> }
-                else
-                {
-                    @if (online.Problem is not null) { <Problem>@online.Problem</Problem> }
-                    @foreach (var c in online.Found.Where(o => kept?.All(k => k.Repo != o.Repository) == true))
+                <MudPaper Elevation="0" Class="card place" role="region" aria-label="Your campaigns on GitHub">
+                    @if (online is null) { <div class="choices"><Btn Disabled="looking" OnClick="Look">@(looking ? "Looking…" : "Show my campaigns on GitHub")</Btn></div> }
+                    else
                     {
-                        <div class="campaign online" @key="c.Repository"><span><strong>@c.Name</strong> <span class="quiet">@c.Repository</span></span><Btn Disabled="@busy" OnClick="() => Get(c.Repository)">Get it</Btn></div>
+                        @if (online.Problem is not null) { <Problem>@online.Problem</Problem> }
+                        @foreach (var c in online.Found.Where(o => kept?.All(k => k.To(GitHubSync.Name)?.Where != o.Repository) == true))
+                        {
+                            <div class="campaign online" @key="c.Repository"><span><strong>@c.Name</strong> <span class="quiet">@c.Repository</span></span><Btn Disabled="@busy" OnClick="() => Get(c.Repository)">Get it</Btn></div>
+                        }
+                        @if (online.Problem is null && online.Found.All(o => kept?.Any(k => k.To(GitHubSync.Name)?.Where == o.Repository) == true)) { <p>@(online.Found.Count == 0 ? "No campaigns were found." : "All of them are on this device.")</p> }
+                        <p class="quiet">Is one missing? <a href="@Account.InstallPage" target="_blank" rel="noopener">Choose which repositories Campaign Loom may use</a>, then <button type="button" class="link" disabled="@looking" @onclick="Look">look again</button>.</p>
                     }
-                    @if (online.Problem is null && online.Found.All(o => kept?.Any(k => k.Repo == o.Repository) == true)) { <p>@(online.Found.Count == 0 ? "No campaigns were found." : "All of them are on this device.")</p> }
-                    <p class="quiet">Is one missing? <a href="@Account.InstallPage" target="_blank" rel="noopener">Choose which repositories Campaign Loom may use</a>, then <button type="button" class="link" disabled="@looking" @onclick="Look">look again</button>.</p>
-                }
-                <p class="quiet">Campaigns stay on this device after you disconnect. On a device that isn't yours, remove them too.</p>
+                </MudPaper>
             }
-        </div>
-    }
-    <div class="plain">
-        <h2>Without internet</h2>
-        <p>@(ready ? "This app is on your device. It opens without internet." : "This app is still being put on your device. Stay online for a moment.")</p>
-        <p class="quiet">To open it like any other app, choose Add to Home Screen or Install in your browser's menu. On an iPhone or iPad, do that first and get your campaigns there, because the icon keeps its own copy.</p>
-        <p class="quiet">This is an early try. You can read a campaign here, but not change it yet.</p>
-    </div>
+        }
+        <SettingRow Icon="@Icons.Material.Outlined.Extension" Title="Features"><ChildContent>Choose what you use.</ChildContent><Do><Btn Href="features">Choose features</Btn></Do></SettingRow>
+        <SettingRow Icon="@Icons.Material.Outlined.Devices" Title="Without internet">
+            <ChildContent>@(ready ? "This app is on your device and opens without internet." : "This app is still being put on your device. Stay online for a moment.") To open it like any other app, choose Install or Add to Home Screen in your browser's menu. On an iPhone or iPad, do that first, because the icon keeps campaigns of its own.</ChildContent>
+        </SettingRow>
+    </section>
+    <p class="quiet">Campaigns are saved in this browser. Open one and use the button at the top to see where it is saved@(folders ? ", choose a folder" : "") or sync it with GitHub. On a device that isn't yours, remove them when you're done.</p>
+    <p class="app-links"><a class="sync" href="guide"><MudIcon Icon="@Icons.Material.Outlined.HelpOutline" Size="Size.Small" />Guide</a> <a class="sync" href="colors"><MudIcon Icon="@Icons.Material.Outlined.Palette" Size="Size.Small" />Colors</a> <a class="sync" href="feedback"><MudIcon Icon="@Icons.Material.Outlined.Feedback" Size="Size.Small" />Send feedback</a></p>
 </main>
 @code {
     private List<Kept>? kept;
-    private bool busy, ready;
-    private string? problem, said;
+    private bool busy, ready, folders, looking;
+    private string? problem, said, removing, typed;
+    private int waiting;
+    /// <summary>How many changes of a campaign aren't synced yet.</summary>
+    private readonly Dictionary<string, int> unsent = [];
     private OnlineCampaigns? online;
-    private bool looking;
 
     protected override void OnInitialized() => Account.Changed += Refresh;
     private void Refresh() => _ = InvokeAsync(() => { online = null; StateHasChanged(); });
     public void Dispose() => Account.Changed -= Refresh;
+
+    private string Where(Kept k) => "Saved in this browser" + (Elsewhere(k) is { Length: > 0 } e ? $" and {e}" : "");
+    private string Elsewhere(Kept k) => string.Join(" and ", Syncs.Services.Select(s => k.To(s.Id) is { } link ? s.Describe(link) : null).OfType<string>());
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { (kept, folders) = (await Shelf.List(), await Folders.Possible()); }
+        catch (Exception e) when (e is JSException or StorageException) { (kept, problem) = ([], "This browser doesn't let the app keep anything, so campaigns can't be saved. A private window does that."); }
+        foreach (var k in kept.Where(k => k.Places.Count > 0).ToList())
+        {
+            await Shelf.Open(k.Slug);
+            unsent[k.Slug] = Syncs.Waiting(k.Slug).Count;
+            StateHasChanged();
+        }
+        for (var n = 0; n < 60 && !(ready = await Js.InvokeAsync<bool>("device.ready")); n++) await Task.Delay(1000);
+    }
 
     private async Task Look()
     {
@@ -74,30 +101,48 @@
         finally { looking = false; }
     }
 
-    protected override async Task OnInitializedAsync()
+    private async Task Do(Func<Task> what)
     {
-        try { kept = await Shelf.List(); }
-        catch (JSException) { (kept, problem) = ([], "This browser doesn't let the app keep anything, so campaigns can't be stored. A private window does that."); }
-        for (var n = 0; n < 60 && !(ready = await Js.InvokeAsync<bool>("device.ready")); n++) await Task.Delay(1000);
-    }
-
-    private async Task Get(string repo)
-    {
-        (busy, problem, said) = (true, null, "Asking GitHub…");
-        try
-        {
-            var files = await Shelf.Get(repo, (done, all) => { said = $"Getting {done} of {all} files…"; StateHasChanged(); });
-            said = files == 0 ? "You already had the latest." : $"Done. {(files == 1 ? "1 file was" : $"{files} files were")} new.";
-            kept = await Shelf.List();
-        }
-        catch (DownloadException e) { (problem, said) = (e.Message, null); }
-        catch (JSException) { (problem, said) = ("The browser couldn't store it. There may be no room left on this device.", null); }
+        if (busy) return;
+        (busy, problem, said) = (true, null, null);
+        try { await what(); kept = await Shelf.List(); }
+        catch (Exception e) when (e is SyncException or InvalidDataException or IOException) { (problem, said) = (e.Message, null); }
+        catch (Exception e) when (e is JSException or StorageException) { (problem, said) = ("The browser couldn't store it. There may be no room left on this device.", null); }
         finally { busy = false; }
     }
 
-    private async Task Remove(Kept k)
+    private Task Get(string repo) => Do(async () =>
     {
-        await Shelf.Remove(k.Slug);
-        (kept, said) = (await Shelf.List(), $"{k.Name} is no longer on this device. It is still at GitHub.");
-    }
+        said = "Asking GitHub…";
+        await GitHub.Get(repo, (done, all) => { said = $"Getting {done} of {all} files…"; StateHasChanged(); });
+        said = "Done. It is on this device now.";
+    });
+
+    private Task FromFolder() => Do(async () =>
+    {
+        if (await Folders.Get() is { } slug) Nav.NavigateTo($"c/{Uri.EscapeDataString(slug)}");
+    });
+
+    private Task OpenCopy(InputFileChangeEventArgs e) => Do(async () =>
+    {
+        said = "Opening…";
+        var files = await WebCopies.Unpack(e.File.OpenReadStream(WebCopies.Most));
+        var name = files.TryGetValue("campaign.md", out var about) ? CampaignStore.Head(System.Text.Encoding.UTF8.GetString(about)).Name : null;
+        await Shelf.Add(await Shelf.Free(MakingCampaigns.FolderFor(name ?? Path.GetFileNameWithoutExtension(e.File.Name))), files);
+        said = "Done. It is a campaign of its own on this device.";
+    });
+
+    private Task Ask(Kept k) => Do(async () =>
+    {
+        (typed, waiting) = (null, 0);
+        await Shelf.Open(k.Slug);
+        waiting = Syncs.Waiting(k.Slug).Count;
+        removing = k.Slug;
+    });
+
+    private Task Remove(Kept k) => Do(async () =>
+    {
+        await Syncs.Remove(k.Slug);
+        (removing, said) = (null, $"{k.Name} is no longer on this device.");
+    });
 }

@@ -1,10 +1,8 @@
 using System.IO.Compression;
 using System.Text;
+using static CampaignLoom.Campaigns.MakingCampaigns;
 
 namespace CampaignLoom.Campaigns;
-
-/// <summary>What came of making a campaign. A note is something the GM should know although the campaign was made.</summary>
-public sealed record NewCampaign(string? Slug, string? Problem, string? Note = null);
 
 /// <summary>What came of deleting a campaign from this PC. Left is a folder that is out of the library, but couldn't be deleted.</summary>
 public sealed record Deleted(string? Problem, string? Left = null);
@@ -13,9 +11,8 @@ public sealed record Deleted(string? Problem, string? Left = null);
 /// Makes campaigns in the library: empty, as the GM's own copy of the example, or with what a module puts in them. Also deletes them from this PC. It never writes into a folder that is
 /// already there. A campaign is put together out of sight, so one that fails halfway is never seen.
 /// </summary>
-public sealed class NewCampaigns(CampaignStore store, Saves saves, string library, string example, bool available = true, Version? app = null)
+public sealed class NewCampaigns(CampaignStore store, Saves saves, string library, string example, bool available = true, Version? app = null) : IMakesCampaigns
 {
-    public const string ExampleName = "The Empty Ferry";
     private const string Unfinished = ".new-", Unwanted = ".deleted-";
     private const string Closed = "Campaign Loom is about to start over. Try again in a moment.";
     private readonly object gate = new();
@@ -27,14 +24,13 @@ public sealed class NewCampaigns(CampaignStore store, Saves saves, string librar
     /// <summary>Waits for a campaign that is being made, imported or deleted, and lets no other begin.</summary>
     public void Close() { lock (gate) available = false; }
 
-    /// <summary>The folder a campaign with this name gets.</summary>
-    public static string FolderFor(string name) => ThreadEditor.FileName(name, "campaign");
-
     /// <summary>Why a campaign can't have this name, or null if it can.</summary>
     public string? Refuse(string name) =>
         Clean(name).Length == 0 ? "Give the campaign a name."
         : Path.Exists(Path.Combine(library, FolderFor(name))) ? $"There is already a folder named {FolderFor(name)} in your library. Choose another name."
         : null;
+
+    public Task<NewCampaign> Make(string name, bool fromExample) => Task.Run(() => Create(name, fromExample));
 
     public NewCampaign Create(string name, bool fromExample)
     {
@@ -58,9 +54,7 @@ public sealed class NewCampaigns(CampaignStore store, Saves saves, string librar
                 }
                 else
                 {
-                    Write(c.Folder, ".gitignore", "# Chats and backups the app keeps on this PC\n.studio/\n*.md.tmp\n");
-                    Write(c.Folder, ".gitattributes", "* text=auto eol=lf\n*.png binary\n");
-                    Write(c.Folder, "campaign.md", $"---\nformat: {CampaignStore.Format}\n---\n");
+                    foreach (var (file, text) in Empty) Write(c.Folder, file, text);
                 }
                 Rename(c.Folder, name);
                 var made = Saves.Git(c, "init", "--quiet", "-b", "main");
@@ -183,33 +177,11 @@ public sealed class NewCampaigns(CampaignStore store, Saves saves, string librar
         return null;
     }
 
-    /// <summary>
-    /// The example's tag that fits this version of the app: the newest that isn't newer than the app. Null if there is none, and then the
-    /// newest example is used. The tags are named after the app's versions, such as v0.1.0: see "Releases" in DESIGN.md.
-    /// </summary>
-    internal static string? For(Version app, string tags) => tags.Split('\n')
-        .Select(line => System.Text.RegularExpressions.Regex.Match(line, @"\trefs/tags/(v(\d{1,6}\.\d{1,6}\.\d{1,6}))\s*$")).Where(m => m.Success)
-        .Select(m => (Tag: m.Groups[1].Value, Version: Version.Parse(m.Groups[2].Value)))
-        .Where(t => t.Version <= new Version(app.Major, app.Minor, Math.Max(app.Build, 0))).OrderByDescending(t => t.Version).Select(t => t.Tag).FirstOrDefault();
+    /// <summary>The same for what Git says about the tags.</summary>
+    internal static string? For(Version app, string tags) => MakingCampaigns.For(app, tags.Split('\n').Select(l => l.Split("\trefs/tags/")).Where(l => l.Length == 2).Select(l => l[1].Trim()));
 
     internal static bool IsNewer(Campaign c) =>
         Path.Combine(c.Folder, "campaign.md") is var file && File.Exists(file) && CampaignStore.Head(File.ReadAllText(file)).Format > CampaignStore.Format;
-
-    private static string Clean(string name) => string.Join(' ', name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-
-    /// <summary>Puts the name in campaign.md, and keeps whatever else is in it.</summary>
-    private static void Rename(string folder, string name)
-    {
-        var file = Path.Combine(folder, "campaign.md");
-        var lines = File.Exists(file) ? File.ReadAllText(file).ReplaceLineEndings("\n").TrimEnd('\n').Split('\n').ToList() : [];
-        // The part between the --- lines isn't text, and a comment in it looks like a title.
-        var start = lines is ["---", ..] ? lines.IndexOf("---", 1) + 1 : 0;
-        var title = lines.FindIndex(start, l => l.StartsWith("# "));
-        if (title >= 0) lines[title] = $"# {name}"; else lines.Insert(start, $"# {name}");
-        Write(folder, "campaign.md", string.Join('\n', lines) + "\n");
-    }
-
-    private static void Write(string folder, string file, string text) => File.WriteAllText(Path.Combine(folder, file), text, new UTF8Encoding(false));
 
     /// <summary>Windows refuses to move a folder while something, such as a virus scanner, is still reading in it.</summary>
     private static void Move(string from, string to)

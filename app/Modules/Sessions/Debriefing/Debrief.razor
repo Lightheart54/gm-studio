@@ -1,11 +1,11 @@
 @page "/c/{Slug}/{SessionId}/debrief"
 @inherits SessionPage
 @inject ChosenAi Ai
-@inject Saves Saves
+@inject ISaving Saves
 
 @if (campaign is null || session is null)
 {
-    <main class="page"><p>That session wasn't found. <a href="/">Go to your campaigns</a></p></main>
+    <main class="page"><p>That session wasn't found. <a href="@Urls.Home">Go to your campaigns</a></p></main>
     return;
 }
 <SessionSheet Campaign="campaign" Session="session" Current="debrief" Entry="@Entry"
@@ -173,7 +173,7 @@
         if (!Saver.Save(campaign!, [.. result.Threads, session])) return;
         var c = campaign!;
         var saved = await Task.Run(() => Saves.Snapshot(c, $"Debrief: {session.Title}"));
-        notice = $"Codified {result.Applied}.{(saved is null ? " A snapshot was saved on this PC." : "")}"
+        notice = $"Codified {result.Applied}.{(saved is null ? $" {Saves.Said}" : "")}"
             + (result.Flagged.Count > 0 ? $" {result.Flagged.Count} related facts need a second look. They are listed below." : "");
     }
 }

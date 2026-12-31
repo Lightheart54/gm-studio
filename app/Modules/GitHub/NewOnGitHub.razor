@@ -15,7 +15,7 @@
     [CascadingParameter] public NewCampaignForm Form { get; set; } = null!;
     private bool online = true;
     private string? repository;
-    private string Repository => repository ?? NewCampaigns.FolderFor(Form.Name);
+    private string Repository => repository ?? MakingCampaigns.FolderFor(Form.Name);
 
     protected override void OnInitialized()
     {

@@ -1,0 +1,40 @@
+@namespace CampaignLoom.Web
+@page "/c/{Slug}/history"
+@inherits CampaignPage
+@inject Shelf Shelf
+@inject Syncs Syncs
+@inject IJSRuntime Js
+@* Where a campaign is saved, and what the GM can do about it. Each kind of place brings its own card. *@
+@if (campaign is null || Shelf.Of(Slug) is not { } kept) { <main class="page"><p>That campaign wasn't found. <a href="">Go to your campaigns</a></p></main> return; }
+@{ var unsent = Syncs.Services.Any(s => s.Automatic && kept.To(s.Id) is not null) ? 0 : Syncs.Waiting(Slug).Count; }
+<PageTitle>Where @campaign.Name is saved</PageTitle>
+<Workspace Campaign="campaign"><Sheet><div class="stack saving">
+    <h1>Where it is saved</h1>
+    @if (Shelf.Problem is not null) { <Problem>@Shelf.Problem</Problem> }
+
+    <MudPaper Elevation="0" Class="card" role="region" aria-label="This browser">
+        <h2>This browser</h2>
+        <Told Trouble="@problem" />
+        <p>Every change is saved here at once, also without internet. @(kept.Places.Count == 0 ? "It is the only place this campaign is in. If you clear this browser's data, it is gone. Choose a second place below, or save a copy." : unsent == 0 ? "Clearing this browser's data only removes this copy." : $"{(unsent == 1 ? "1 change is" : $"{unsent} changes are")} only here until you sync. Clearing this browser's data before that would lose {(unsent == 1 ? "it" : "them")}.")</p>
+        <div class="choices"><Btn Disabled="busy" OnClick="Copy">Save a copy</Btn></div>
+        <p class="quiet">A copy is one zip file with the whole campaign, your secrets too.</p>
+    </MudPaper>
+
+    @foreach (var s in Syncs.Services) { <DynamicComponent @key="s.Id" Type="s.Card" Parameters="@(new Dictionary<string, object> { ["Slug"] = Slug })" /> }
+</div></Sheet></Workspace>
+@code {
+    private bool busy;
+    private string? problem;
+
+    protected override void OnInitialized() { base.OnInitialized(); Shelf.Changed += Again; Syncs.Changed += Again; }
+    private void Again() => _ = InvokeAsync(StateHasChanged);
+    public override void Dispose() { Shelf.Changed -= Again; Syncs.Changed -= Again; base.Dispose(); }
+
+    private async Task Copy()
+    {
+        (busy, problem) = (true, null);
+        try { await Js.InvokeVoidAsync("device.download", WebCopies.FileName(campaign!.Name, DateTime.Now), WebCopies.Pack(await Shelf.All(Slug))); }
+        catch (Exception e) when (e is SyncException or StorageException or JSException) { problem = e is SyncException ? e.Message : "The browser didn't do that. Try again."; }
+        finally { busy = false; }
+    }
+}

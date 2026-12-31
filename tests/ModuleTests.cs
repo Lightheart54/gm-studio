@@ -105,7 +105,7 @@ public sealed class ModuleTests : IDisposable
         foreach (var file in Directory.EnumerateFiles(app, "*", SearchOption.AllDirectories).Where(f => f.EndsWith(".cs") || f.EndsWith(".razor")))
         {
             var path = Path.GetRelativePath(app, file).Replace('\\', '/');
-            if (path.StartsWith("bin/") || path.StartsWith("obj/") || path == "Modules/Module.cs") continue;
+            if (path.StartsWith("bin/") || path.StartsWith("obj/") || path == "Modules/Module.All.cs") continue;
             var text = File.ReadAllText(file);
             foreach (var name in Module.All.Select(m => m.GetType().Namespace!.Split('.')[^1]))
                 if (!path.StartsWith($"Modules/{name}/") && text.Contains($"Modules.{name}")) found.Add($"{path} uses {name}");

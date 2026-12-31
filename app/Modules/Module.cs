@@ -48,7 +48,7 @@ public sealed record Installed(string Settings, bool Throwaway, IConfiguration C
 /// A part of the app that the GM can turn on and off. All its code is in one folder under Modules, and everything in that folder's
 /// namespace belongs to it, including its pages. The rest of the app doesn't know it: see "Modules" in DESIGN.md.
 /// </summary>
-public abstract class Module
+public abstract partial class Module
 {
     /// <summary>What features.json and the settings call it. It can't change once a version with it is out.</summary>
     public abstract string Id { get; }
@@ -71,8 +71,4 @@ public abstract class Module
     public virtual bool StartAt(Campaigns.CampaignStore store, string slug, string point) => false;
 
     public bool Owns(Type type) => type.Namespace is { } n && (n == GetType().Namespace || n.StartsWith(GetType().Namespace + "."));
-
-    /// <summary>Every module there is, in the order the GM sees them.</summary>
-    public static readonly IReadOnlyList<Module> All = [new Sessions.SessionsModule(), new Players.PlayersModule(), new Brainstorming.BrainstormingModule(), new GitHub.GitHubModule(), new Claude.ClaudeModule(), new LocalAi.LocalAiModule(),
-        new OpenRouter.OpenRouterModule()];
 }

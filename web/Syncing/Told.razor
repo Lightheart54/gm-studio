@@ -1,0 +1,7 @@
+@namespace CampaignLoom.Web
+@if (Trouble is not null) { <Problem>@Trouble</Problem> }
+<p role="status" hidden="@(Notice is null)">@Notice</p>
+@code {
+    [Parameter] public string? Trouble { get; set; }
+    [Parameter] public string? Notice { get; set; }
+}

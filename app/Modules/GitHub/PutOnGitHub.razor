@@ -29,7 +29,7 @@ else { <ConnectGitHub /> }
     private MadeRepository? result;
 
     protected override void OnInitialized() => Account.Changed += Refresh;
-    protected override void OnParametersSet() { if (slug != Campaign.Slug) (slug, name, result) = (Campaign.Slug, NewCampaigns.FolderFor(Campaign.Slug), null); }
+    protected override void OnParametersSet() { if (slug != Campaign.Slug) (slug, name, result) = (Campaign.Slug, MakingCampaigns.FolderFor(Campaign.Slug), null); }
     private void Refresh() => _ = InvokeAsync(StateHasChanged);
     public void Dispose() => Account.Changed -= Refresh;
 

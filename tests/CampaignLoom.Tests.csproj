@@ -12,6 +12,6 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../app/CampaignLoom.csproj" />
     <!-- The web app has the same classes as the app, so it can't be referenced beside it. -->
-    <Compile Include="../web/Download.cs" LinkBase="Web" />
+    <Compile Include="../web/Syncing/GitHub/Download.cs;../web/Syncing/GitHub/GitHubPlace.cs;../web/WebCopies.cs;../web/Saving/ICampaignStorage.cs;../web/Saving/Shelf.cs;../web/Syncing/ISyncService.cs;../web/Syncing/Syncs.cs" LinkBase="Web" />
   </ItemGroup>
 </Project>

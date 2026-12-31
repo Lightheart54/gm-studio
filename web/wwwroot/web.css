@@ -1,19 +1,14 @@
 /* What only the web app has. Everything else is in app.css, which the PC app uses too. */
 html { background: #101516; color: #e3e9e8; }
 #newer { position: sticky; top: 0; z-index: 20; padding: 10px 16px; background: var(--accent-soft, #174448); } #newer[hidden] { display: none; } #newer button { margin-left: 8px; color: var(--accent, #4dd5d5) !important; text-decoration: underline !important; }
-.campaign-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: -2px 0 18px; padding-left: 16px; }
-.find { width: 100%; margin: 0 0 12px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); color: var(--text); font: inherit; }
-.found { display: grid; gap: 2px; margin-bottom: 14px; } .found a { display: block; padding: 6px 8px; border-radius: 6px; color: inherit; text-decoration: none; overflow-wrap: anywhere; } .found a:hover { background: var(--raised); } .found span { display: block; }
-.topics summary { padding: 4px 8px; font-weight: 600; cursor: pointer; } .topics details { margin-bottom: 8px; }
-.opened-here { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 6px; }
-.facts-line { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; } .facts-line div { display: flex; gap: 6px; } .facts-line dt { color: var(--quiet); } .facts-line dd { margin: 0; }
 .plain-list { margin: 6px 0 0; padding-left: 20px; } .card h3 + *, .card h2 + * { margin-top: 6px; } .card + .card { margin-top: 0; }
 @media (max-width: 900px) {
   /* Big enough for a finger. 16px keeps an iPhone from zooming in on the box. */
-  body { font-size: 16px; } .leaf { height: auto !important; padding-top: 9px !important; padding-bottom: 9px !important; font-size: 16px !important; } .topics summary { padding: 10px 8px; } .find { padding: 11px 12px; font-size: 16px; } .prose.small, .fact { font-size: 15px; }
+  body { font-size: 16px; } .leaf { height: auto !important; padding-top: 9px !important; padding-bottom: 9px !important; font-size: 16px !important; } .prose.small, .fact { font-size: 15px; }
   .bar { padding-top: env(safe-area-inset-top); }
 }
-.card > h4 { margin-top: 12px; } .fact.opened-here { outline-offset: 0; padding: 8px; }
-.card > .read-aloud { margin-top: 8px; padding: 12px 18px; border-left: 3px solid var(--quiet); border-radius: 6px; background: var(--raised); font: italic 15px/23px var(--serif); }
-.plain-list .quiet { margin-left: 6px; }
 .campaign.online { align-items: center; } .campaign.online:hover { border-color: transparent; } .campaign.online .quiet { display: block; overflow-wrap: anywhere; }
+.open-copy { position: relative; cursor: pointer; } .open-copy input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; } .open-copy:focus-within { outline: 2px solid var(--accent); }
+.unsent { display: block; color: var(--accent); }
+/* A phone has no room for the words in the top bar. The dot says that something isn't synced yet. */
+@media (max-width: 900px) { .bar .sync.some { position: relative; } .bar .sync.some::after { content: ""; position: absolute; top: -2px; right: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); } }

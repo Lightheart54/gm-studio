@@ -6,7 +6,7 @@
 <main class="page colors">
     <a href="@Urls.Back(Back)">← Back</a>
     <h1>Colors</h1>
-    <p class="quiet">These are for the whole app, in every campaign on this PC. To give a character or thread its own color, open its page and choose Edit.</p>
+    <p class="quiet">These are for the whole app, in every campaign on @Address.Device. To give a character or thread its own color, open its page and choose Edit.</p>
     <div class="choices" role="group" aria-label="Ready-made themes">
         @foreach (var (name, colors) in Theme.Presets) { <Choice On="@Same(colors)" OnClick="() => Use(colors)">@name</Choice> }
         @if (before is { } old) { <Btn Variant="Variant.Text" OnClick="() => { Use(old); before = null; }">Undo</Btn> }
@@ -16,7 +16,7 @@
 
     <MudPaper Elevation="0" Class="card sample" role="region" aria-label="Preview">
         <h2>Preview</h2>
-        <p>Main text, <span class="quiet">quiet text</span>, <a href="/colors">a link</a>, <span class="warn">a warning</span> and <span class="wiki missing">a link that leads nowhere</span>.</p>
+        <p>Main text, <span class="quiet">quiet text</span>, <a href="@(Urls.Home + "colors")">a link</a>, <span class="warn">a warning</span> and <span class="wiki missing">a link that leads nowhere</span>.</p>
         <p>@foreach (var s in FactState.All) { <StateChip State="@s" /> @(" ") }</p>
         <p>@foreach (var s in FactState.All) { <StateChip State="@s" Solid="true" /> @(" ") }</p>
         <p>@foreach (var t in Cast) { <Named Page="t" /> @("\u2003") }</p>

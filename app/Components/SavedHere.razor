@@ -1,0 +1,8 @@
+@inject Saves Saves
+@* In the top bar: how much isn't in a snapshot on this PC yet. TopBar draws it again when that changes. *@
+@{ var (known, unsaved) = Saves.Last(Campaign) is { Blocked: null } state ? (true, state.Unsaved.Count) : (false, 0); }
+<a class="@($"sync {(unsaved > 0 ? "some" : "")}")" href="@Urls.HistoryUrl(Campaign)" title="@(unsaved > 0 ? "Changes that aren't in a snapshot yet" : "Save history")">
+    <MudIcon Icon="@Icons.Material.Outlined.History" Size="Size.Small" /><span>@(unsaved > 0 ? $"{unsaved} to save" : known ? "Saved" : "Save history")</span></a>
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+}

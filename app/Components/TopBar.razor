@@ -1,16 +1,14 @@
-@inject Saves Saves
+@inject ISaving Saves
 @inject NavigationManager Nav
 @implements IDisposable
 <header class="bar">
     @if (OnTopics.HasDelegate) { <MudIconButton Class="menu" Icon="@Icons.Material.Filled.Menu" Size="Size.Small" aria-label="Topics" OnClick="OnTopics" /> }
-    <a class="brand" href="/" title="All campaigns">@Campaign.Name</a>
+    <a class="brand" href="@Urls.Home" title="All campaigns">@Campaign.Name</a>
     <Slot At="Place.Views" Campaign="Campaign" Page="Page" />
     <Slot At="Place.TopBar" Campaign="Campaign" Page="Page" />
     <button type="button" class="search" data-find="true"><span>Find a page or entry</span><kbd>Ctrl K</kbd></button>
     <Slot At="Place.Saving" Campaign="Campaign" Page="Page">
-        @{ var (known, unsaved) = Saves.Last(Campaign) is { Blocked: null } state ? (true, state.Unsaved.Count) : (false, 0); }
-        <a class="@($"sync {(unsaved > 0 ? "some" : "")}")" href="@Urls.HistoryUrl(Campaign)" title="@(unsaved > 0 ? "Changes that aren't in a snapshot yet" : "Save history")">
-            <MudIcon Icon="@Icons.Material.Outlined.History" Size="Size.Small" /><span>@(unsaved > 0 ? $"{unsaved} to save" : known ? "Saved" : "Save history")</span></a>
+        <SavedHere Campaign="Campaign" />
     </Slot>
     <a class="sync" href="@Urls.ColorsUrl(Nav)" title="Colors" aria-label="Colors"><MudIcon Icon="@Icons.Material.Outlined.Palette" Size="Size.Small" /></a>
     <a class="sync" href="@Urls.GuideUrl(Nav)" title="Guide" aria-label="Guide"><MudIcon Icon="@Icons.Material.Outlined.HelpOutline" Size="Size.Small" /></a>

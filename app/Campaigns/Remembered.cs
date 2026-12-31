@@ -18,7 +18,7 @@ public static class Remembered
         // A campaign that was deleted from this PC must not come back as a folder with only this in it.
         if (!Directory.Exists(c.Folder)) return;
         Directory.CreateDirectory(Path.GetDirectoryName(PathFor(c, name))!);
-        File.WriteAllText(PathFor(c, name), JsonSerializer.Serialize(value));
+        CampaignStore.Write(PathFor(c, name), JsonSerializer.Serialize(value));
     }
 
     public record Reason(string Thread, string Why);

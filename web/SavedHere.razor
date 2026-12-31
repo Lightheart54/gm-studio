@@ -1,0 +1,20 @@
+@namespace CampaignLoom.Components
+@* In the top bar of the web app: where the campaign is kept, and how much isn't on GitHub yet. TopBar draws it again when that changes. *@
+@inject CampaignLoom.Web.Shelf Shelf
+@inject CampaignLoom.Web.Syncs Syncs
+@{
+    var kept = Shelf.Of(Campaign.Slug);
+    var waiting = Syncs.Waiting(Campaign.Slug).Count;
+    var arriving = Syncs.Arriving(Campaign.Slug);
+    var stuck = Shelf.Problem is not null || Syncs.Stuck(Campaign.Slug);
+    var (icon, text, about) = stuck ? (Icons.Material.Outlined.WarningAmber, "Check saving", "Something about saving needs you")
+        : arriving ? (Icons.Material.Outlined.CloudSync, "Sync", "There are changes elsewhere that aren't here yet")
+        : waiting > 0 ? (Icons.Material.Outlined.CloudSync, $"{waiting} to sync", "Saved on this device, but not synced yet")
+        : Syncs.Services.FirstOrDefault(s => !s.Automatic && kept?.To(s.Id) is not null) is { } synced ? (Icons.Material.Outlined.CloudDone, "Synced", $"Everything here is also {synced.There}")
+        : Syncs.Services.FirstOrDefault(s => kept?.To(s.Id) is not null) is { } by ? (Icons.Material.Outlined.Folder, "In a folder", $"Also {by.Describe(kept!.To(by.Id)!)}")
+        : (Icons.Material.Outlined.Devices, "On this device", "Saved in this browser only");
+}
+<a class="@($"sync {(stuck || arriving || waiting > 0 ? "some" : "")}")" href="@Urls.HistoryUrl(Campaign)" title="@about"><MudIcon Icon="@icon" Size="Size.Small" /><span>@text</span></a>
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+}

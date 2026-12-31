@@ -3,7 +3,7 @@
 
 @if (campaign is null || !ThreadType.All.Contains(Kind) && !IsKind)
 {
-    <main class="page"><p>That page wasn't found. <a href="@(campaign?.Url() ?? "/")">Go back</a></p></main>
+    <main class="page"><p>That page wasn't found. <a href="@(campaign?.Url() ?? Urls.Home)">Go back</a></p></main>
     return;
 }
 <PageTitle>@Plural</PageTitle>

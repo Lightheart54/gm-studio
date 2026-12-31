@@ -165,6 +165,7 @@ public sealed class CampaignStore : IDisposable
                 Check(c);
                 // An entry with a name can be linked to and renamed like a page, but it is saved with the page it is on.
                 var homes = pages.Select(p => p is Entry e ? EntryPages.Home(c, e) ?? throw new IOException($"{e.Id} isn't in this campaign anymore.") : p).Distinct().ToList();
+                foreach (var f in homes.SelectMany(p => p.Entries.Append<ICampaignFile>(p))) if (f is not Unplaced && f is { Saved: null, Seen: not null }) f.Saved = Mine(Again(f));
                 foreach (var page in homes.Where(p => p is not Unplaced))
                 foreach (var e in page.Entries.Where(e => e.On.Count == 0)) e.On.Add(page.Key);
                 var files = homes.SelectMany(p => p is Unplaced ? p.Entries : p.Entries.Append<ICampaignFile>(p)).Distinct().Where(f => f.Saved is null || Mine(f) != f.Saved).ToList();
@@ -182,6 +183,16 @@ public sealed class CampaignStore : IDisposable
 
     /// <summary>What the app writes for this: a whole entry, or the front matter of a page.</summary>
     private static string Mine(ICampaignFile file) => file is Entry e ? Contents(e) : FrontMatter(file)[4..];
+
+    /// <summary>A file as it was read, before anything on a page changed it.</summary>
+    private static ICampaignFile Again(ICampaignFile f)
+    {
+        if (f is not Entry) return f switch { CampaignThread => Make<CampaignThread>(f.Seen!, f.Key), Session => Make<Session>(f.Seen!, f.Key), _ => Make<Brainstorm>(f.Seen!, f.Key) };
+        var (yaml, body) = Split(f.Seen!);
+        var e = Make<Entry>(yaml, f.Key);
+        e.Text = body.Trim();
+        return e;
+    }
 
     private static string Whole(string yaml, string body) => $"---\n{yaml}---\n{body}";
 
@@ -417,12 +428,9 @@ public sealed class CampaignStore : IDisposable
             {
                 var (yaml, body) = Split(File.ReadAllText(file));
                 var seen = typeof(T) == typeof(Entry) ? Whole(yaml, body) : yaml;
-                (yaml, var extra) = TakeExtra(yaml, typeof(T));
-                var page = Reader.Deserialize<T>(yaml) ?? (extra.Count > 0 ? new T() : throw new InvalidDataException("empty front matter"));
-                page.Extra = extra;
-                if (page is IPage p and not Entry { Kind: null } && string.IsNullOrWhiteSpace(p.Title)) p.Title = Path.GetFileNameWithoutExtension(file);
+                var page = Make<T>(yaml, key);
                 add(page, key, body);
-                // The web app only reads so far. Working this out would take it as long as reading the whole campaign.
+                // In a browser, working this out would take as long as reading the whole campaign. Save does it for the pages it is about.
                 (page.Saved, page.Seen) = (OperatingSystem.IsBrowser() ? null : Mine(page), seen);
             }
             catch (Exception e)
@@ -430,6 +438,15 @@ public sealed class CampaignStore : IDisposable
                 c.Errors.Add($"{key}.md: {e.InnerException?.Message ?? e.Message}");
             }
         }
+    }
+
+    private static T Make<T>(string yaml, string key) where T : class, ICampaignFile, new()
+    {
+        (yaml, var extra) = TakeExtra(yaml, typeof(T));
+        var page = Reader.Deserialize<T>(yaml) ?? (extra.Count > 0 ? new T() : throw new InvalidDataException("empty front matter"));
+        page.Extra = extra;
+        if (page is IPage p and not Entry { Kind: null } && string.IsNullOrWhiteSpace(p.Title)) p.Title = key[(key.IndexOf('/') + 1)..];
+        return page;
     }
 
     private static string PathFor(Campaign c, string key) =>
@@ -440,7 +457,17 @@ public sealed class CampaignStore : IDisposable
         var temp = path + ".tmp";
         File.WriteAllText(temp, contents, new UTF8Encoding(false));
         File.Move(temp, path, overwrite: true);
+        Wrote?.Invoke(path);
     }
+
+    internal static void Delete(string path)
+    {
+        File.Delete(path);
+        Wrote?.Invoke(path);
+    }
+
+    /// <summary>Raised with the path of a file that the app wrote or deleted. Only the web app listens: its files are in memory, and it has to keep each change.</summary>
+    internal static event Action<string>? Wrote;
 
     /// <summary>Stops an old page from writing to a campaign that has changed to a newer format since it was opened.</summary>
     private static void Check(Campaign c)

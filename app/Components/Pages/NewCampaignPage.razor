@@ -1,12 +1,12 @@
 @page "/new"
-@inject NewCampaigns Campaigns
+@inject IMakesCampaigns Campaigns
 @inject NavigationManager Nav
 @inject CampaignStore Store
 
 <PageTitle>New campaign</PageTitle>
 @{ (form.Name, form.Busy) = (name ?? "", busy); }
 <main class="page new-campaign">
-    <a href="/">← Campaigns</a>
+    <a href="@Urls.Home">← Campaigns</a>
     <h1>New campaign</h1>
     @if (!Campaigns.Available) { <p>This is a throwaway copy of a campaign, so a new one made here would be lost. Start the app as usual to make one.</p> }
     else if (made is not null)
@@ -20,19 +20,19 @@
             <p class="quiet" id="start">Start with</p>
             <div class="choices" role="group" aria-labelledby="start">
                 <Choice On="@(!example)" OnClick="() => Start(false)">Nothing yet</Choice>
-                <Choice On="example" OnClick="() => Start(true)">@NewCampaigns.ExampleName</Choice>
+                <Choice On="example" OnClick="() => Start(true)">@MakingCampaigns.ExampleName</Choice>
             </div>
             <p class="quiet">@(example ? "Your own copy of the example: a small made-up campaign, with two sessions played and a third ready to run. Change anything you like." : "An empty campaign. You add its pages and sessions.")</p>
             <TextBox Class="field" Label="Name" Immediate="true" AutoFocus="true" MaxLength="100" Disabled="busy" @bind-Value="name" @bind-Value:after="() => problem = null" />
-            @if (!string.IsNullOrWhiteSpace(name)) { <p class="quiet">Folder: @NewCampaigns.FolderFor(name)</p> }
+            @if (!string.IsNullOrWhiteSpace(name)) { <p class="quiet">Folder: @MakingCampaigns.FolderFor(name)</p> }
             <CascadingValue Value="form"><Slot At="Place.NewCampaign" /></CascadingValue>
             @if ((problem ?? taken) is { } wrong) { <Problem>@wrong</Problem> }
             <div class="choices">
                 <MainBtn ButtonType="ButtonType.Submit" Disabled="@(busy || string.IsNullOrWhiteSpace(name) || taken is not null)">@(!busy ? "Create campaign" : doing ?? (example ? "Getting the example…" : "Creating…"))</MainBtn>
-                <Btn Variant="Variant.Text" Href="/" Disabled="busy">Cancel</Btn>
+                <Btn Variant="Variant.Text" Href="@Urls.Home" Disabled="busy">Cancel</Btn>
             </div>
         </form>
-        <Slot At="Place.NewCampaignBelow"><p class="quiet">It is saved on this PC.</p></Slot>
+        <Slot At="Place.NewCampaignBelow"><p class="quiet">It is saved on @Address.Device.</p></Slot>
     }
 </main>
 
@@ -56,8 +56,8 @@
     {
         if (busy) return;
         // A name the GM typed is kept.
-        if (withExample && string.IsNullOrWhiteSpace(name)) name = NewCampaigns.ExampleName;
-        else if (!withExample && name == NewCampaigns.ExampleName) name = "";
+        if (withExample && string.IsNullOrWhiteSpace(name)) name = MakingCampaigns.ExampleName;
+        else if (!withExample && name == MakingCampaigns.ExampleName) name = "";
         (example, problem) = (withExample, null);
     }
 
@@ -67,7 +67,7 @@
         (busy, problem) = (true, null);
         try
         {
-            var result = await Task.Run(() => Campaigns.Create(name, example));
+            var result = await Campaigns.Make(name, example);
             if (result.Slug is null) problem = result.Problem;
             else if (result.Note is not null) made = result;
             // A module may have something to do with it first, such as keeping a copy somewhere else.
@@ -77,5 +77,5 @@
         finally { (busy, doing) = (false, null); }
     }
 
-    private static string Url(NewCampaign c) => $"/c/{Uri.EscapeDataString(c.Slug!)}";
+    private static string Url(NewCampaign c) => $"{Address.Root}/c/{Uri.EscapeDataString(c.Slug!)}";
 }

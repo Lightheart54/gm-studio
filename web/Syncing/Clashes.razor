@@ -1,0 +1,69 @@
+@namespace CampaignLoom.Web
+@* What was changed in two places, for the GM to choose. *@
+<p>@(All.Count == 1 ? "This was" : $"These {All.Count} were") changed both here and @There. Nothing has been sent or brought in yet. Choose what to keep.</p>
+@foreach (var x in All)
+{
+    var (mine, theirs) = Lines(x);
+    <MudPaper Elevation="0" Class="card" role="region" aria-label="@x.Path" @key="x.Path">
+        <h3>@Title(x)</h3><p class="quiet">@x.Path</p>
+        <div class="sides">
+            @foreach (var (name, text, lines) in new[] { ("On this device", x.Mine, mine), (char.ToUpperInvariant(There[0]) + There[1..], x.Theirs, theirs) })
+            {
+                <div><h4>@name</h4>
+                    @if (text is null) { <p class="warn">Removed</p> }
+                    else { <pre>@foreach (var (line, only) in Near(lines)) {<span class="@(only ? "only" : null)">@line</span>}</pre> }
+                </div>
+            }
+        </div>
+        <div class="choices" role="group" aria-label="What to keep">
+            <Choice On="@(Use(x) == Pick.Mine)" OnClick="() => Choose(x, Pick.Mine)">@(x.Mine is null ? "Keep it removed" : "Keep this device's")</Choice>
+            <Choice On="@(Use(x) == Pick.Theirs)" OnClick="() => Choose(x, Pick.Theirs)">@(x.Theirs is null ? "Remove it here too" : $"Keep the one {There}")</Choice>
+            @if (x.Combined is not null) { <Choice On="@(Use(x) == Pick.Combined)" OnClick="() => Choose(x, Pick.Combined)">Keep both changes</Choice> }
+        </div>
+        @if (Use(x) == Pick.Combined) { <div class="sides"><div><h4>With both changes</h4><pre>@foreach (var line in Differences.Lines(x.Combined)) {<span>@line</span>}</pre></div></div> }
+    </MudPaper>
+}
+<div class="choices"><MainBtn Disabled="@(Busy || All.Any(x => Use(x) is null))" OnClick="() => OnDone.InvokeAsync(picks)">@(Busy ? "Working…" : "Use these")</MainBtn></div>
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<Clash> All { get; set; } = [];
+    /// <summary>Such as "on GitHub".</summary>
+    [Parameter, EditorRequired] public string There { get; set; } = "";
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback<Dictionary<string, Pick>> OnDone { get; set; }
+
+    private readonly Dictionary<string, Pick> picks = [];
+    private string? Use(Clash x) => picks.GetValueOrDefault(x.Path) is { } p && p.MineId == x.MineId && p.TheirsId == x.TheirsId ? p.Use : null;
+    private void Choose(Clash x, string use) => picks[x.Path] = new(use, x.MineId, x.TheirsId);
+
+    private static string Title(Clash x)
+    {
+        var line = Differences.Lines(x.Mine ?? x.Theirs).FirstOrDefault(l => l.StartsWith("title: "));
+        return line is null ? x.Path.Split('/')[^1] : line[7..].Trim('"', '\'');
+    }
+
+    /// <summary>The marked lines with two around them, because a whole session is long.</summary>
+    private static IEnumerable<(string, bool)> Near(List<(string Line, bool Only)> lines)
+    {
+        var last = -1;
+        for (var i = 0; i < lines.Count; i++)
+        {
+            if (!lines[Math.Max(0, i - 2)..Math.Min(lines.Count, i + 3)].Any(l => l.Only)) continue;
+            if (i > last + 1) yield return ("…", false);
+            yield return lines[last = i];
+        }
+        if (last < lines.Count - 1) yield return ("…", false);
+    }
+
+    /// <summary>Both texts by line, with the lines that only one of them has marked.</summary>
+    private static (List<(string, bool)> Mine, List<(string, bool)> Theirs) Lines(Clash x)
+    {
+        var (a, b) = (Differences.Lines(x.Mine), Differences.Lines(x.Theirs));
+        var (mine, theirs) = (new List<(string, bool)>(), new List<(string, bool)>());
+        foreach (var (i, j) in Differences.Steps(a, b))
+        {
+            if (i >= 0) mine.Add((a[i], j < 0));
+            if (j >= 0) theirs.Add((b[j], i < 0));
+        }
+        return (mine, theirs);
+    }
+}

@@ -52,7 +52,7 @@ public static class KindsOfEntry
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                 CampaignStore.Write(target, $"---\n{head}---\n{text}\n");
             }
-            File.Delete(path);
+            CampaignStore.Delete(path);
             done++;
         }
         return done;

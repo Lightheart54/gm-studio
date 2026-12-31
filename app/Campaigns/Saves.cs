@@ -79,8 +79,10 @@ public interface IElsewhere
 /// Saves a campaign's folder as snapshots in its own Git repository on this PC, and can go back to them. This is always on.
 /// Sending them somewhere is not done here: see Modules/GitHub.
 /// </summary>
-public sealed partial class Saves(CampaignStore store, Func<IElsewhere?>? elsewhere = null)
+public sealed partial class Saves(CampaignStore store, Func<IElsewhere?>? elsewhere = null) : ISaving
 {
+    string ISaving.Said => "A snapshot was saved on this PC.";
+
     private static readonly TimeSpan CheckEvery = TimeSpan.FromMinutes(10);
     /// <summary>How long Git may take, unless a lot has to come in.</summary>
     internal static readonly TimeSpan Patience = TimeSpan.FromSeconds(90);

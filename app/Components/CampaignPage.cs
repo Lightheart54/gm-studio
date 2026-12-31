@@ -31,7 +31,7 @@ public abstract class CampaignPage : ComponentBase, IDisposable
         if (campaign is not { Closed: not null } || TakesClosed) return;
         // The first page says why it can't be opened.
         campaign = null;
-        Nav.NavigateTo("/", replace: true);
+        Nav.NavigateTo(Urls.Home, replace: true);
     }
 
     /// <summary>True for a page that also works for a campaign that can't be opened.</summary>

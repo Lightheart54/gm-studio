@@ -91,7 +91,7 @@ public partial class Organizing
         if (!Directory.Exists(c.Folder)) return;
         var path = PathFor(c, from);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, JsonSerializer.Serialize(this, Json));
+        CampaignStore.Write(path, JsonSerializer.Serialize(this, Json));
     }
 
     /// <summary>What is being organized: a brainstorm, or one journal entry. Null for anything else.</summary>

@@ -43,13 +43,14 @@
 
     <h2>Keeping it safe</h2>
     <dl>
-        <dt>Snapshot</dt><dd>The whole campaign as it was at one moment. The debrief saves one, and you can too. Save history lists them, and can bring back an earlier version of a page or entry.</dd>
-        <dt>Sync</dt><dd>Keeps a private copy on GitHub, if you connect an account. Without one, everything stays on this PC.</dd>
+        @if (!Address.InBrowser) { <dt>Snapshot</dt><dd>The whole campaign as it was at one moment. The debrief saves one, and you can too. Save history lists them, and can bring back an earlier version of a page or entry.</dd> }
+        <dt>Sync</dt><dd>Keeps a private copy on GitHub, if you connect an account. Without one, everything stays on @Address.Device.</dd>
         <dt>Save a copy</dt><dd>Puts the campaign in one file that you can keep somewhere else or open on another PC.</dd>
     </dl>
 
     <h2>What uses AI</h2>
-    <p>Only the chat, and what has ✦ or @(Ai.Name)'s name on it. @(Ai.On ? $"{Ai.Name} answers at the moment, and you can choose another in any chat." : "No AI is in use at the moment.") The rest works the same either way. @if (Ai.On) { <a href="@($"{Ai.Settings}?back=/guide")">@Ai.Name settings</a> } else { <a href="/ai?back=/guide">AI settings</a> }</p>
+    @if (Address.InBrowser) { <p>There is no AI in the web app yet. The PC app has it. Everything else works the same.</p> }
+    else { <p>Only the chat, and what has ✦ or @(Ai.Name)'s name on it. @(Ai.On ? $"{Ai.Name} answers at the moment, and you can choose another in any chat." : "No AI is in use at the moment.") The rest works the same either way. @if (Ai.On) { <a href="@($"{Ai.Settings}?back=/guide")">@Ai.Name settings</a> } else { <a href="@(Urls.Home + "ai?back=/guide")">AI settings</a> }</p> }
 
     <h2>Something wrong, or an idea?</h2>
     <p><a href="@Urls.FeedbackUrl(Nav)">Send feedback</a> to report a problem or ask for something new.</p>

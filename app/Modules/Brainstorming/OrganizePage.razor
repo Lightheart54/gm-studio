@@ -7,7 +7,7 @@
 
 @if (campaign is null || source is null)
 {
-    <main class="page"><p>There is nothing to organize here. <a href="@(campaign?.Url() ?? "/")">Go back</a></p></main>
+    <main class="page"><p>There is nothing to organize here. <a href="@(campaign?.Url() ?? Urls.Home)">Go back</a></p></main>
     return;
 }
 <PageTitle>Organize @Name</PageTitle>

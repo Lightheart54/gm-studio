@@ -45,10 +45,17 @@ public interface IChatProvider
     IAsyncEnumerable<ChatEvent> Send(ChatQuestion question, CancellationToken cancel);
 }
 
+/// <summary>The files in Steps, with what an AI is told for each thing it is asked.</summary>
+public interface ISteps
+{
+    /// <summary>The text of one of them, or null if there is none with that name.</summary>
+    Task<string?> Read(string file, CancellationToken cancel);
+}
+
 /// <summary>
 /// The one way to ask an AI from a screen. It finds the instructions for what is asked, and doesn't know which AI answers.
 /// </summary>
-public sealed class Assistant(IChatProvider provider, IWebHostEnvironment env)
+public sealed class Assistant(IChatProvider provider, ISteps steps)
 {
     private int answering;
     /// <summary>True while an AI is answering on any page.</summary>
@@ -58,11 +65,10 @@ public sealed class Assistant(IChatProvider provider, IWebHostEnvironment env)
     public async IAsyncEnumerable<ChatEvent> Send(string step, Campaigns.Campaign c, string brief, string text, IReadOnlyList<ChatMessage>? before = null,
         ChatKept? kept = null, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancel = default, bool onlyBlock = false, IReadOnlyList<ChatPicture>? pictures = null)
     {
-        var instructions = await File.ReadAllTextAsync(Path.Combine(env.ContentRootPath, "Steps", step + ".md"), cancel);
-        var form = Path.Combine(env.ContentRootPath, "Steps", step + ".json");
+        var instructions = await steps.Read(step + ".md", cancel) ?? throw new FileNotFoundException($"There are no instructions for {step}.");
         var question = new ChatQuestion(instructions, brief, text)
         {
-            Step = step, Before = before ?? [], Kept = kept, Folder = c.Folder, OnlyBlock = onlyBlock, Pictures = pictures ?? [], Form = File.Exists(form) ? await File.ReadAllTextAsync(form, cancel) : null,
+            Step = step, Before = before ?? [], Kept = kept, Folder = c.Folder, OnlyBlock = onlyBlock, Pictures = pictures ?? [], Form = await steps.Read(step + ".json", cancel),
         };
         Interlocked.Increment(ref answering);
         try

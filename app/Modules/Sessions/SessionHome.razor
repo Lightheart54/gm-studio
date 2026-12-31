@@ -3,7 +3,7 @@
 @page "/c/{Slug}/{SessionId}/run"
 @inherits SessionPage
 @* The one address of a session, which every link to it uses. It opens the step the session is on. *@
-@if (campaign is null) { <main class="page"><p>That campaign wasn't found. <a href="/">Go to your campaigns</a></p></main> }
+@if (campaign is null) { <main class="page"><p>That campaign wasn't found. <a href="@Urls.Home">Go to your campaigns</a></p></main> }
 
 @code {
     protected override void OnAfterRender(bool first)

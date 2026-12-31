@@ -1,0 +1,73 @@
+@namespace CampaignLoom.Web
+@inherits SyncCard
+@inject GitHubSync GitHub
+@inject GitHubAccount Account
+<MudPaper Elevation="0" Class="card" role="region" aria-label="GitHub">
+    <h2>GitHub</h2>
+    <Told Trouble="@problem" Notice="@notice" />
+    @if (!Account.Available) { <p>This copy of Campaign Loom isn't set up to connect to GitHub.</p> }
+    else if (Link is not { } link)
+    {
+        <p>Keep a private copy on GitHub, and sync it with your other devices and the PC app.</p>
+        @if (Account.Login is null) { <ConnectGitHub /> }
+        else
+        {
+            <form class="compose" @onsubmit="Put">
+                <TextBox Variant="Variant.Text" Underline="false" Immediate="true" aria-label="Name of the repository" Value="@(repository ?? Slug)" ValueChanged="@(v => repository = v)" />
+                <MainBtn ButtonType="ButtonType.Submit" Disabled="busy">@(busy ? "Working…" : "Put it on GitHub")</MainBtn>
+            </form>
+            <p class="quiet">It makes a private repository in the account @Account.Login.</p>
+        }
+    }
+    else
+    {
+        <p>It syncs with <a href="@($"https://github.com/{link.Where}")" target="_blank" rel="noopener">@link.Where</a>. Syncing brings in what's new there and sends what's new here.</p>
+        @if (Account.Login is null) { <ConnectGitHub /> }
+        else if (clashes.Count > 0) { <Clashes All="clashes" There="@GitHub.There" Busy="busy" OnDone="Sync" /> <div class="choices"><Btn Disabled="busy" OnClick="() => clashes = []">Not now</Btn></div> }
+        else
+        {
+            var waiting = Syncs.Waiting(Slug);
+            <form class="compose" @onsubmit="() => Sync([])">
+                <TextBox Variant="Variant.Text" Underline="false" Immediate="true" Placeholder="@(Shelf.Of(Slug)?.Note ?? "Note about your changes (optional)")" aria-label="Note about your changes" @bind-Value="note" />
+                <MainBtn ButtonType="ButtonType.Submit" Disabled="busy">@(busy ? "Syncing…" : "Sync")</MainBtn>
+            </form>
+            @if (Syncs.Arriving(Slug)) { <p>GitHub has something new.</p> }
+            @if (waiting.Count == 0) { <p class="quiet">Nothing here is waiting to be sent.</p> }
+            else { <details><summary>@(waiting.Count == 1 ? "1 change isn't" : $"{waiting.Count} changes aren't") on GitHub yet</summary><ul class="plain-list">@foreach (var w in waiting) { <li>@w</li> }</ul></details> }
+        }
+    }
+</MudPaper>
+@code {
+    protected override string Service => GitHubSync.Name;
+    private string? note, repository;
+    private IReadOnlyList<Clash> clashes = [];
+
+    protected override void OnInitialized() { base.OnInitialized(); Account.Changed += Again; }
+    public override void Dispose() { Account.Changed -= Again; base.Dispose(); }
+
+    private Task Put() => Do(async () =>
+    {
+        var link = await GitHub.Create(MakingCampaigns.FolderFor(repository ?? Slug));
+        if (Took(await Syncs.Start(Slug, link, "Start from the web app"))) notice = "It is on GitHub now, in a private repository.";
+    });
+
+    private Task Sync(Dictionary<string, Pick> picks) => Do(async () =>
+    {
+        var done = await Syncs.Run(Slug, Service, note, picks);
+        if (!Took(done)) return;
+        note = null;
+        notice = (done.Sent, done.Received) switch
+        {
+            (0, 0) => "Already up to date.", (_, 0) => $"Sent {Count(done.Sent)}.", (0, _) => $"Brought in {Count(done.Received)}.",
+            _ => $"Brought in {Count(done.Received)} and sent {Count(done.Sent)}.",
+        };
+    });
+
+    private bool Took(Exchanged done)
+    {
+        (problem, clashes) = (done.Problem, done.Clashes);
+        return problem is null && clashes.Count == 0;
+    }
+
+    private static string Count(int n) => n == 1 ? "1 change" : $"{n} changes";
+}

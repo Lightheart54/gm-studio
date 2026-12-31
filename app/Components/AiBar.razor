@@ -11,7 +11,7 @@
     </ChildContent>
     <Do>
         @if (Ai.Any || Ai.Off) { <MudSwitch T="bool" Color="Color.Primary" Value="!Ai.Off" ValueChanged="Turn" aria-label="Use AI" /> }
-        @if (Link) { <Btn Href="/ai">@(Ai.Any || Ai.Off ? "AI settings" : "Set up AI")</Btn> }
+        @if (Link) { <Btn Href="@(Urls.Home + "ai")">@(Ai.Any || Ai.Off ? "AI settings" : "Set up AI")</Btn> }
     </Do>
 </SettingRow>
 @code {

@@ -74,6 +74,6 @@ public class ChatLog
         if (!Directory.Exists(folder)) return;
         var path = PathFor(folder, name);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, JsonSerializer.Serialize(this, Json));
+        Campaigns.CampaignStore.Write(path, JsonSerializer.Serialize(this, Json));
     }
 }

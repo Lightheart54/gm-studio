@@ -4,7 +4,7 @@ name: Landing page
 on:
   push:
     branches: [main]
-    paths: [site/**, web/**, app/Campaigns/**, app/Components/**, app/wwwroot/**, app/Modules/GitHub/**, .github/workflows/site.yml]
+    paths: [site/**, web/**, app/Campaigns/**, app/Components/**, app/wwwroot/**, app/Modules/**, app/Chat/**, app/Syncing/**, app/Feedback.cs, app/CampaignLoom.csproj, .github/workflows/site.yml]
   workflow_dispatch:
 
 permissions:

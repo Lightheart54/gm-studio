@@ -1,0 +1,40 @@
+@namespace CampaignLoom.Web
+@inherits SyncCard
+@inject FolderSync Folders
+<MudPaper Elevation="0" Class="card" role="region" aria-label="A folder">
+    <h2>A folder on this PC</h2>
+    <Told Trouble="@problem" Notice="@notice" />
+    @if (Link is { } link)
+    {
+        @if (busy && link.Common.Count == 0) { <p role="status">Writing the files to <strong>@link.Where</strong>…</p> }
+        else { <p>Also saved in the folder <strong>@link.Where</strong>, at once. If you change a file there, the change comes in here too.</p> }
+        @if (Syncs.Blocked(Slug, Service))
+        {
+            <Problem>@(Folders.Gone(Slug) ? "The browser no longer knows this folder. Stop using it, then choose it again." : "The browser wants you to allow this folder again. Until then, changes are only saved in this browser.")</Problem>
+            @if (!Folders.Gone(Slug)) { <div class="choices"><MainBtn Disabled="busy" OnClick="() => Again(null)">Allow the folder</MainBtn></div> }
+        }
+        else if (Syncs.Trouble(Slug, Service) is { } trouble)
+        {
+            @if (trouble.Problem is not null) { <Problem>@trouble.Problem</Problem> <div class="choices"><Btn Disabled="busy" OnClick="() => Again(null)">Try again</Btn></div> }
+            else { <Clashes All="trouble.Clashes" There="@Folders.There" Busy="busy" OnDone="p => Again(p)" /> }
+        }
+        <div class="choices"><Btn Disabled="busy" OnClick="Stop">Stop using this folder</Btn></div>
+    }
+    else if (possible == true)
+    {
+        <p>Choose where on this PC to keep the campaign as files too, such as a new folder in Documents. If the folder already has something in it, the campaign gets a folder of its own there.</p>
+        <div class="choices"><Btn Disabled="busy" OnClick="Choose">Choose a folder</Btn></div>
+    }
+    else if (possible == false) { <p>This browser can't save to a folder that you choose. Chrome and Edge on a PC or Mac can.</p> }
+</MudPaper>
+@code {
+    protected override string Service => FolderSync.Name;
+    private bool? possible;
+
+    protected override async Task OnInitializedAsync() => possible = await Folders.Possible();
+
+    // Whatever goes wrong with the folder itself is shown above, as long as it lasts.
+    private Task Choose() => Do(async () => { if (await Folders.Choose(Slug) is { } link) await Syncs.Start(Slug, link); });
+    private Task Again(Dictionary<string, Pick>? picks) => Do(() => Syncs.Run(Slug, Service, picks: picks, asking: true));
+    private Task Stop() => Do(async () => { problem = await Syncs.Stop(Slug, Service); if (problem is null) notice = "The folder isn't used anymore. Its files are still there."; });
+}

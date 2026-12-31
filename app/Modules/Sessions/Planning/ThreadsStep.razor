@@ -4,7 +4,7 @@
 
 @if (campaign is null || session is null)
 {
-    <main class="page"><p>That session wasn't found. <a href="/">Go to your campaigns</a></p></main>
+    <main class="page"><p>That session wasn't found. <a href="@Urls.Home">Go to your campaigns</a></p></main>
     return;
 }
 <SessionSheet Campaign="campaign" Session="session" Current="threads" Entry="@Entry"

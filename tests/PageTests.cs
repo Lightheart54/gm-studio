@@ -572,6 +572,7 @@ public sealed class PageTests : IDisposable
             .AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(settings).Build())
             .AddSingleton(Claude()).AddSingleton<ClaudeCode>().AddSingleton<IAi>(s => s.GetRequiredService<ClaudeCode>()).AddSingleton<ChosenAi>().AddSingleton<IChatProvider>(s => s.GetRequiredService<ChosenAi>()).AddSingleton<Assistant>().AddSingleton<Sync>().AddSingleton<IElsewhere>(s => s.GetRequiredService<Sync>()).AddSingleton<Imports>().AddSingleton(s => new Saves(store, () => s.GetRequiredService<Features>().Using(s.GetServices<IElsewhere>()))).AddSingleton(places ?? Places.Fixed(root, root, root)).AddSingleton<Microsoft.Extensions.Hosting.IHostApplicationLifetime, FakeLife>().AddSingleton(account).AddSingleton(launch).AddSingleton(updates ?? new AppUpdates(root, null))
             .AddSingleton(s => new NewCampaigns(store, s.GetRequiredService<Saves>(), root, "nowhere"))
+            .AddSingleton<IMakesCampaigns>(s => s.GetRequiredService<NewCampaigns>()).AddSingleton<ISaving>(s => s.GetRequiredService<Saves>()).AddSingleton<ISteps, StepFiles>()
             .AddSingleton<NavigationManager>(new FakeNavigation(url))
             .AddSupplyValueFromQueryProvider()
             .AddSingleton<IJSRuntime, FakeJs>().AddSingleton(Usual())

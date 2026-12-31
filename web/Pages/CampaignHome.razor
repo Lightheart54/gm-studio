@@ -1,7 +1,0 @@
-@page "/c/{Slug}"
-@inherits OpenCampaign
-<Frame Campaign="campaign" Instead="@instead" Title="@campaign?.Name">
-    <h1>@campaign!.Name</h1>
-    @if (campaign.Sessions.MaxBy(s => s.Number) is { } newest) { <p>The newest session is <Named Page="newest" Href="@newest.Url(campaign)" />.</p> }
-    <p class="quiet">You can read everything here, also without internet. Changes are still made in the PC app.</p>
-</Frame>

@@ -40,7 +40,7 @@ public sealed class AssistantTests : IDisposable
     {
         Directory.CreateDirectory(Path.Combine(root, "Steps"));
         File.WriteAllText(Path.Combine(root, "Steps", "table.md"), "Be quick.");
-        (assistant, c) = (new(other, new Host(root)), new Campaign { Folder = root });
+        (assistant, c) = (new(other, new StepFiles(new Host(root))), new Campaign { Folder = root });
     }
 
     public void Dispose() => Directory.Delete(root, true);

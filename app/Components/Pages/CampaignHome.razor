@@ -1,7 +1,7 @@
 @page "/c/{Slug}"
 @inherits CampaignPage
 @* Where a campaign opens. *@
-@if (campaign is null) { <main class="page"><p>That campaign wasn't found. <a href="/">Go to your campaigns</a></p></main> }
+@if (campaign is null) { <main class="page"><p>That campaign wasn't found. <a href="@Urls.Home">Go to your campaigns</a></p></main> }
 else
 {
     <PageTitle>@campaign.Name</PageTitle>

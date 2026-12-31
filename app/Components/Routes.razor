@@ -4,11 +4,11 @@
     <Found Context="route">
         @if (Features.Owner(route.PageType) is { } m && !Features.On(m))
         {
-            <LayoutView Layout="typeof(Shell)"><main class="page"><h1>@m.Name is turned off</h1><p>What you made with it is still in your campaign. <a href="/features">Turn it on again</a> to see this page, or <a href="/">go to your campaigns</a>.</p></main></LayoutView>
+            <LayoutView Layout="typeof(Shell)"><main class="page"><h1>@m.Name is turned off</h1><p>What you made with it is still in your campaign. <a href="@(Urls.Home + "features")">Turn it on again</a> to see this page, or <a href="@Urls.Home">go to your campaigns</a>.</p></main></LayoutView>
         }
         else { <RouteView RouteData="route" DefaultLayout="typeof(Shell)" /> }
     </Found>
-    <NotFound><LayoutView Layout="typeof(Shell)"><main class="page"><p>There is no page here. <a href="/">Go to your campaigns</a></p></main></LayoutView></NotFound>
+    <NotFound><LayoutView Layout="typeof(Shell)"><main class="page"><p>There is no page here. <a href="@Urls.Home">Go to your campaigns</a></p></main></LayoutView></NotFound>
 </Router>
 @code {
     protected override void OnInitialized() => Features.Changed += Refresh;

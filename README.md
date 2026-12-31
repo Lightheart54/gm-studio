@@ -2,7 +2,7 @@
 
 A local web app for running a tabletop campaign. It keeps track of your story threads, and of which facts your players have actually seen. It helps you prepare a session, run it at the table and debrief afterwards. An AI can help at each step if you want one, but only you decide what becomes canon.
 
-It runs on your own Windows PC or Mac. There is also [an online version](https://campaignloom.net/app/) that so far only reads the example campaign. Each campaign is a folder of plain text files with its own Git repository. Connect your GitHub account, and the app can keep a private copy of each campaign there too. How it works, and why, is in [DESIGN.md](DESIGN.md).
+It runs on your own Windows PC or Mac. There is also [an online version](https://campaignloom.net/app/) with the same screens, but without the AI and the handouts so far. It keeps campaigns in the browser, and can sync them with GitHub. Each campaign is a folder of plain text files with its own Git repository. Connect your GitHub account, and the app can keep a private copy of each campaign there too. How it works, and why, is in [DESIGN.md](DESIGN.md).
 
 ## Install it
 
